@@ -33,12 +33,7 @@ A lightweight Python voice recording and transcription application using faster-
    ./setup.sh
    ```
    
-   This downloads the Whisper model to the local `models/` directory. The default model is `small` (2.9GB); you can change this in `.env` before running setup:
-   - `tiny`: ~40MB (fastest, least accurate)
-   - `small`: ~2.9GB 
-   - `base`: ~3.1GB
-   - `medium`: ~5.8GB
-   - `large`: ~11B (slowest, most accurate)
+   This downloads the Whisper model to the local `models/` directory. The default model is `small`; you can change this in `.env` before running setup. Available models: tiny, small, base, medium, large. See [faster-whisper models](https://huggingface.co/collections/Systran/faster-whisper) for details.
 
 3. **Configure (optional)**:
    Edit `.env` to customize:
