@@ -111,7 +111,3 @@ Ensure the target application is active and has text input focus. The osascript 
 - `pyproject.toml`: Project metadata
 - `requirements.txt`: Python dependencies
 - `models/`: Local model cache (created during setup)
-
-## License
-
-MIT
