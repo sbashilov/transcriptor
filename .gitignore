@@ -1,0 +1,13 @@
+# Environment files (secret keys, local paths)
+.env
+.env.local
+
+# Downloaded models
+models/
+
+# Python venv
+py/.venv/
+py/__pycache__/
+py/*.egg-info/
+py/dist/
+py/build/
