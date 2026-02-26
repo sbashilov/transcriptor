@@ -13,18 +13,25 @@ A lightweight Python voice recording and transcription application using faster-
 
 ## Prerequisites
 
-- Python 3.8+
+- Python 3.9+
 - macOS (for text injection via osascript)
 - PortAudio (installed via Homebrew: `brew install portaudio`)
 
 ## Setup
 
-1. **Install dependencies**:
+1. **Install dependencies** (choose one):
+
+   **Option A: Using `uv` (recommended)**:
    ```bash
-   cd py-agent
+   uv venv
+   uv sync
+   ```
+
+   **Option B: Using `pip`**:
+   ```bash
    python3 -m venv .venv
    source .venv/bin/activate
-   pip install -r requirements.txt
+   pip install -e .
    ```
 
 2. **Download and cache models** (one-time setup):
