@@ -19,6 +19,12 @@ CHANNELS = 1
 CHUNK = 1024
 FORMAT = pyaudio.paInt16
 
+# Hotkey configuration. Provide a string like "cmd+shift" via
+# the RECORD_HOTKEY environment variable or modify the default below.
+# Valid tokens are the names of pynput.keyboard.Key members (ctrl,
+# shift, alt, cmd, etc.) or single characters. Case is ignored.
+DEFAULT_HOTKEY = "cmd+shift"
+
 # Global state
 recording = False
 frames = []
@@ -27,6 +33,9 @@ stream = None
 hotkey_pressed = False
 model = None
 pressed_keys = set()  # Track currently pressed keys
+
+# Populated during startup
+hotkey_combo = set()
 
 
 def init_audio():
@@ -110,27 +119,35 @@ def send_text_to_window(text):
         logger.error(f"Failed to send text: {e.stderr.decode()}")
 
 
+def normalize_key(key):
+    """Return a normalized string for a pynput key or character."""
+    if isinstance(key, keyboard.Key):
+        # use the name property which is like 'ctrl_l', 'shift', etc.
+        name = key.name or str(key)
+        # drop trailing _l/_r for left/right variants
+        name = name.replace("_l", "").replace("_r", "")
+        return name.lower()
+    elif hasattr(key, 'char') and key.char:
+        return key.char.lower()
+    else:
+        return str(key).lower()
+
+
 def on_press(key):
     """Handle hotkey press."""
     global recording, frames, hotkey_pressed, pressed_keys
     try:
-        # Add key to pressed set
-        if key == keyboard.Key.ctrl:
-            pressed_keys.add('ctrl')
-        elif key == keyboard.Key.shift:
-            pressed_keys.add('shift')
-        elif hasattr(key, 'char') and key.char == 's':
-            pressed_keys.add('s')
-        
-        # Check if Ctrl+Shift+S combo is complete
-        if pressed_keys >= {'ctrl', 'shift', 's'}:
-            if not hotkey_pressed:
-                hotkey_pressed = True
-                recording = True
-                frames = []
-                stream.start_stream()
-                logger.info("Recording started (Ctrl+Shift+S)")
-    except AttributeError:
+        normalized = normalize_key(key)
+        pressed_keys.add(normalized)
+
+        # If all required keys are currently pressed, start recording.
+        if not hotkey_pressed and hotkey_combo and pressed_keys >= hotkey_combo:
+            hotkey_pressed = True
+            recording = True
+            frames = []
+            stream.start_stream()
+            logger.info(f"Recording started ({'+'.join(sorted(hotkey_combo))})")
+    except Exception:
         pass
 
 
@@ -138,17 +155,13 @@ def on_release(key):
     """Handle hotkey release."""
     global recording, hotkey_pressed, frames, pressed_keys
     try:
-        # Remove key from pressed set
-        if key == keyboard.Key.ctrl:
-            pressed_keys.discard('ctrl')
-        elif key == keyboard.Key.shift:
-            pressed_keys.discard('shift')
-        elif hasattr(key, 'char') and key.char == 's':
-            pressed_keys.discard('s')
-        
-        # If any key of the combo is released, stop recording
-        if hotkey_pressed and (key in [keyboard.Key.ctrl, keyboard.Key.shift] or 
-                              (hasattr(key, 'char') and key.char == 's')):
+        normalized = normalize_key(key)
+        pressed_keys.discard(normalized)
+
+        # If any key of the combo is released while we were recording,
+        # stop the recording. It's enough that the released key is part
+        # of the configured combo.
+        if hotkey_pressed and normalized in hotkey_combo:
             hotkey_pressed = False
             recording = False
             stream.stop_stream()
@@ -157,7 +170,7 @@ def on_release(key):
             if frames:
                 # Save and transcribe in a separate thread to avoid blocking
                 threading.Thread(target=process_recording, args=(list(frames),), daemon=True).start()
-    except AttributeError:
+    except Exception:
         pass
 
 
@@ -196,7 +209,17 @@ def main():
     logger.info("Initializing audio recording...")
     init_audio()
     
-    logger.info("Hotkey listener started. Press Ctrl+Shift+S to record.")
+    # Determine which combination will trigger recording.
+    combo_str = os.environ.get("RECORD_HOTKEY", DEFAULT_HOTKEY)
+    logger.info(f"Configured hotkey combination: {combo_str}")
+    # Parse into a set of normalized tokens
+    hotkey_combo.clear()
+    for token in combo_str.split("+"):
+        token = token.strip().lower()
+        if token:
+            hotkey_combo.add(token)
+    
+    logger.info(f"Hotkey listener started. Press {combo_str} to record.")
     
     try:
         # Use listener for hotkey (simpler than checking all keys)

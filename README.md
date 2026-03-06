@@ -1,10 +1,10 @@
 # Python Voice Transcriber Agent
 
-A lightweight Python voice recording and transcription application using faster-whisper. Records audio on hotkey press (Ctrl+Shift+S) and sends transcribed text to the active window.
+A lightweight Python voice recording and transcription application using faster-whisper. Records audio on hotkey press (Command+Shift) and sends transcribed text to the active window.
 
 ## Features
 
-- **Hotkey Triggered Recording**: Press `Ctrl+Shift+S` to start/stop recording
+- **Hotkey Triggered Recording**: Press `Command+Shift` (⌘⇧) to start/stop recording by default
 - **Local Offline Transcription**: Uses cached faster-whisper models (no internet required after setup)
 - **Text Injection**: Automatically sends transcribed text to the active window
 - **Fast Inference**: Loads model once, reuses for subsequent recordings
@@ -55,12 +55,35 @@ A lightweight Python voice recording and transcription application using faster-
 ./run.sh
 ```
 
-The app will start listening for the hotkey. Press `Ctrl+Shift+S` to record, then release to stop and transcribe. The text will appear in the active window automatically.
+The app will start listening for the hotkey. By default press `Command+Shift` (⌘⇧) to record, then release to stop and transcribe. The text will appear in the active window automatically.
+
+### Customizing the hotkey
+
+You can override the recording hotkey combination by setting the `RECORD_HOTKEY`
+environment variable before launching the application. The value should be a `+`
+separated list of key names. Examples (macOS-centric):
+
+```bash
+# Use Option+R instead of Command+Shift
+RECORD_HOTKEY="alt+r" ./run.sh
+
+# Use Command+Option+T
+RECORD_HOTKEY="cmd+alt+t" ./run.sh
+
+# Single-key trigger (just "f9")
+RECORD_HOTKEY="f9" ./run.sh
+```
+
+Valid tokens are the names of `pynput.keyboard.Key` members (`cmd`, `ctrl`,
+`shift`, `alt`, `option`, `f1`–`f12`, etc.) or regular characters. Case is ignored.
+The application logs the configured combination on startup.
+
+If `RECORD_HOTKEY` is not set, the default is `cmd+shift`.
 
 ### Example Workflow
 
 1. Open Terminal with Claude CLI
-2. Press `Ctrl+Shift+S`
+2. Press `Command+Shift` (⌘⇧)
 3. Speak your message
 4. Release any key
 5. Text appears in the terminal (you can press Enter to send)
@@ -90,7 +113,7 @@ To allow online model downloads (not recommended), set `FW_OFFLINE=false` in `.e
 ## Architecture
 
 - **Recording**: PyAudio streams 44.1kHz mono PCM16 to a buffer
-- **Hotkey**: pynput listens for simultaneous Ctrl+Shift+S press
+- **Hotkey**: pynput listens for simultaneous key combinations (default: Command+Shift)
 - **Transcription**: faster-whisper transcribes locally using cached models
 - **Text Injection**: osascript sends text via keystroke to active window
 - **File Cleanup**: Temporary WAV files are deleted after transcription
@@ -101,7 +124,7 @@ To allow online model downloads (not recommended), set `FW_OFFLINE=false` in `.e
 Run `./setup.sh` to download and cache models to the `models/` directory.
 
 ### Hotkey not working
-Check that the app has input monitoring permissions (macOS: System Preferences → Security & Privacy → Input Monitoring).
+Check that the app has input monitoring permissions (macOS: System Settings → Privacy & Security → Input Monitoring).
 
 ### Slow transcription on first run
 The model loads and caches on first use (~10-30s depending on model size). Subsequent recordings are faster.
@@ -116,5 +139,5 @@ Ensure the target application is active and has text input focus. The osascript 
 - `run.sh`: Launcher script with venv activation
 - `.env.example`: Configuration template
 - `pyproject.toml`: Project metadata
-- `requirements.txt`: Python dependencies
+- `uv.lock`: Locked dependency versions for `uv`
 - `models/`: Local model cache (created during setup)
