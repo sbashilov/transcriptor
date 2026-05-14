@@ -4,9 +4,11 @@ import sys
 import threading
 import subprocess
 import tempfile
+import time
 import pyaudio
 import wave
 from pynput import keyboard
+from pynput.keyboard import Controller, Key
 from faster_whisper import WhisperModel
 import logging
 
@@ -104,25 +106,29 @@ def copy_to_clipboard(text):
 
 
 def send_text_to_window(text):
-    """Send text to active window using clipboard paste."""
+    """Send text to active window using clipboard paste.
+    
+    Copies text to clipboard via pbcopy and sends Cmd+V using physical key press,
+    which is keyboard-layout independent.
+    """
     if not text:
         return
 
     try:
+        # Copy to clipboard via pbcopy
         copy_to_clipboard(text)
-
-        script = '''
-            tell application "System Events"
-                keystroke "v" using command down
-            end tell
-        '''
-
-        subprocess.run(['osascript', '-e', script], check=True)
-        logger.info("Text pasted into active window")
-    except subprocess.CalledProcessError as e:
-        logger.error(f"Failed to send text: {e.stderr.decode()}")
+        
+        # Send Cmd+V using physical key press (layout-independent)
+        time.sleep(0.1)  # Small delay to ensure clipboard is ready
+        controller = Controller()
+        controller.press(Key.cmd)
+        controller.press('v')
+        controller.release('v')
+        controller.release(Key.cmd)
+        logger.info("Text pasted into active window via Cmd+V")
+        
     except Exception as e:
-        logger.error(f"Failed to set clipboard or paste text: {e}")
+        logger.error(f"Failed to paste text: {e}")
 
 
 def normalize_key(key):
