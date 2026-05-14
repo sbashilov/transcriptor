@@ -98,25 +98,31 @@ def transcribe_audio(filepath):
     return text
 
 
+def copy_to_clipboard(text):
+    """Copy text to the clipboard on macOS."""
+    subprocess.run(['pbcopy'], input=text.encode('utf-8'), check=True)
+
+
 def send_text_to_window(text):
-    """Send text to active window using osascript."""
+    """Send text to active window using clipboard paste."""
     if not text:
         return
-    
-    # Escape quotes and backslashes for osascript
-    text = text.replace("\\", "\\\\").replace('"', '\\"')
-    
-    script = f'''
-        tell application "System Events"
-            keystroke "{text}"
-        end tell
-    '''
-    
+
     try:
+        copy_to_clipboard(text)
+
+        script = '''
+            tell application "System Events"
+                keystroke "v" using command down
+            end tell
+        '''
+
         subprocess.run(['osascript', '-e', script], check=True, capture_output=True)
-        logger.info("Text sent to active window")
+        logger.info("Text pasted into active window")
     except subprocess.CalledProcessError as e:
         logger.error(f"Failed to send text: {e.stderr.decode()}")
+    except Exception as e:
+        logger.error(f"Failed to set clipboard or paste text: {e}")
 
 
 def normalize_key(key):
