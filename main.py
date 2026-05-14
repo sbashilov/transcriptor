@@ -117,7 +117,7 @@ def send_text_to_window(text):
             end tell
         '''
 
-        subprocess.run(['osascript', '-e', script], check=True, capture_output=True)
+        subprocess.run(['osascript', '-e', script], check=True)
         logger.info("Text pasted into active window")
     except subprocess.CalledProcessError as e:
         logger.error(f"Failed to send text: {e.stderr.decode()}")
