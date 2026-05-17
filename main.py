@@ -4,9 +4,11 @@ import sys
 import threading
 import subprocess
 import tempfile
+import time
 import pyaudio
 import wave
 from pynput import keyboard
+from pynput.keyboard import Controller, Key
 from faster_whisper import WhisperModel
 import logging
 
@@ -98,25 +100,35 @@ def transcribe_audio(filepath):
     return text
 
 
+def copy_to_clipboard(text):
+    """Copy text to the clipboard on macOS."""
+    subprocess.run(['pbcopy'], input=text.encode('utf-8'), check=True)
+
+
 def send_text_to_window(text):
-    """Send text to active window using osascript."""
+    """Send text to active window using clipboard paste.
+    
+    Copies text to clipboard via pbcopy and sends Cmd+V using physical key press,
+    which is keyboard-layout independent.
+    """
     if not text:
         return
-    
-    # Escape quotes and backslashes for osascript
-    text = text.replace("\\", "\\\\").replace('"', '\\"')
-    
-    script = f'''
-        tell application "System Events"
-            keystroke "{text}"
-        end tell
-    '''
-    
+
     try:
-        subprocess.run(['osascript', '-e', script], check=True, capture_output=True)
-        logger.info("Text sent to active window")
-    except subprocess.CalledProcessError as e:
-        logger.error(f"Failed to send text: {e.stderr.decode()}")
+        # Copy to clipboard via pbcopy
+        copy_to_clipboard(text)
+        
+        # Send Cmd+V using physical key press (layout-independent)
+        time.sleep(0.1)  # Small delay to ensure clipboard is ready
+        controller = Controller()
+        controller.press(Key.cmd)
+        controller.press('v')
+        controller.release('v')
+        controller.release(Key.cmd)
+        logger.info("Text pasted into active window via Cmd+V")
+        
+    except Exception as e:
+        logger.error(f"Failed to paste text: {e}")
 
 
 def normalize_key(key):

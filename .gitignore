@@ -11,3 +11,7 @@ py/__pycache__/
 py/*.egg-info/
 py/dist/
 py/build/
+
+# Ignore Python bytecode caches
+__pycache__/
+*.py[cod]
